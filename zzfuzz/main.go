@@ -269,7 +269,7 @@ func worker(name string, db int, seed int64, end time.Time, real, mini string, m
 }
 
 func main() {
-	srv := exec.Command(os.Args[1], "--port", "16399", "--bind", "127.0.0.1", "--save", "", "--appendonly", "no", "--databases", "64", "--enable-debug-command", "yes")
+	srv := exec.Command(os.Args[1], "--port", "16399", "--bind", "127.0.0.1", "--save", "", "--appendonly", "no", "--databases", "64")
 	srv.Stdout, srv.Stderr = os.Stderr, os.Stderr
 	if err := srv.Start(); err != nil {
 		panic(err)

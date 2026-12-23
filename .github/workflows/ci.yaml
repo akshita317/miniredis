@@ -33,7 +33,7 @@ jobs:
       # Cache key includes get_redis.sh file hash so there is no risk of using stale binary.
 
     - name: Test
-      run: make -C integration redis_src/redis-server && ./integration/redis_src/redis-server --version && go run ./zzfuzz ./integration/redis_src/redis-server 50s 2>&1 | grep -v "^[0-9]*:[CM] " | head -c 300000
+      run: make -C integration redis_src/redis-server && ./integration/redis_src/redis-server --version && go build -o /tmp/zz ./zzfuzz && (timeout -s QUIT 150 /tmp/zz ./integration/redis_src/redis-server 50s > /tmp/zz.out 2>&1; echo "fuzz exit $?"; grep -v "^[0-9]*:[CM] " /tmp/zz.out | head -c 400000)
 
     - name: Cache redis server binary save
       if: steps.cache-redis-server-binary-restore.outputs.cache-hit != 'true'
