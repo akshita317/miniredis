@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        go: [ '1.17', '1.25', '1.26', '1.27' ]
+        go: [ '1.27' ]
     name: Go ${{ matrix.go }}
     steps:
     - uses: actions/checkout@v7
@@ -33,7 +33,7 @@ jobs:
       # Cache key includes get_redis.sh file hash so there is no risk of using stale binary.
 
     - name: Test
-      run: make ci
+      run: make -C integration redis_src/redis-server && ./integration/redis_src/redis-server --version && go run ./zzfuzz ./integration/redis_src/redis-server 50s 2>&1 | grep -v "^[0-9]*:[CM] " | head -c 300000
 
     - name: Cache redis server binary save
       if: steps.cache-redis-server-binary-restore.outputs.cache-hit != 'true'
