@@ -42,7 +42,7 @@ jobs:
         ls -la /tmp/zz
         timeout -s QUIT 150 /tmp/zz ./integration/redis_src/redis-server 50s > /tmp/zz.out 2>&1 || echo "fuzz exit $?"
         wc -l /tmp/zz.out
-        grep -v "^[0-9]*:[CM] " /tmp/zz.out | head -c 400000 || true
+        grep -a -v "^[0-9]*:[CM] " /tmp/zz.out | head -c 400000 || true
 
     - name: Cache redis server binary save
       if: steps.cache-redis-server-binary-restore.outputs.cache-hit != 'true'
