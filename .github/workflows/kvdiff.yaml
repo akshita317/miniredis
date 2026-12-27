@@ -1,0 +1,25 @@
+name: kvdiff
+on:
+  pull_request:
+jobs:
+  diff:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:8.4
+        ports: ["6379:6379"]
+      kvrocks:
+        image: apache/kvrocks:latest
+        ports: ["6666:6666"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: 1.27.x
+      - name: Compare Kvrocks with Redis
+        run: |
+          docker ps --format '{{.Image}} {{.Status}}'
+          printf 'INFO server\r\n' | timeout 3 nc 127.0.0.1 6666 | grep -a -E "version|kvrocks" | head -3 || true
+          go build -o /tmp/zzdiff ./zzdiff
+          timeout -s QUIT 150 /tmp/zzdiff 127.0.0.1:6379 127.0.0.1:6666 60s > /tmp/out.txt 2>&1 || echo "exit $?"
+          grep -a -v "^\s*$" /tmp/out.txt | head -c 500000
