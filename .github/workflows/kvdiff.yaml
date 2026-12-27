@@ -22,4 +22,7 @@ jobs:
           printf 'INFO server\r\n' | timeout 3 nc 127.0.0.1 6666 | grep -a -E "version|kvrocks" | head -3 || true
           go build -o /tmp/zzdiff ./zzdiff
           timeout -s QUIT 150 /tmp/zzdiff 127.0.0.1:6379 127.0.0.1:6666 60s > /tmp/out.txt 2>&1 || echo "exit $?"
-          grep -a -v "^\s*$" /tmp/out.txt | head -c 500000
+          grep -a "^!!!" /tmp/out.txt || echo "no connection lost"
+          docker ps -a --format '{{.Names}} {{.Image}} {{.Status}}'
+          for c in $(docker ps -aq --filter ancestor=apache/kvrocks:latest); do docker logs --tail 60 $c 2>&1; done
+          grep -a -v "^\s*$" /tmp/out.txt | head -c 400000

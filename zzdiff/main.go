@@ -235,6 +235,11 @@ func worker(name string, db int, seed int64, end time.Time, real, mini string, m
 			continue
 		}
 		x, y := a.do(cmd...), b.do(cmd...)
+		if strings.HasPrefix(y, "IOERR") {
+			// the second server went away: say what we sent it
+			fmt.Printf("!!! connection lost after %q: %s\n", cmd, y)
+			os.Exit(3)
+		}
 		sx, sy := all(a, prefix), all(b, prefix)
 		if strings.HasPrefix(x, "IOERR") {
 			fmt.Printf("REAL IOERR on %q: %s\n", cmd, x)
