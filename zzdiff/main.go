@@ -234,6 +234,10 @@ func worker(name string, db int, seed int64, end time.Time, real, mini string, m
 		if timed.MatchString(cmd[0]) && name != "stream" {
 			continue
 		}
+		if os.Getenv("TRACE") != "" && strings.EqualFold(cmd[0], os.Getenv("TRACE")) {
+			fmt.Printf(">>> %q\n", cmd)
+			os.Stdout.Sync()
+		}
 		x, y := a.do(cmd...), b.do(cmd...)
 		if strings.HasPrefix(y, "IOERR") {
 			// the second server went away: say what we sent it
@@ -292,7 +296,13 @@ func main() {
 	}
 	sort.Strings(names)
 	for _, name := range names {
+		if f := os.Getenv("ONLY"); f != "" && f != name {
+			continue
+		}
 		for w := 0; w < 2; w++ {
+			if os.Getenv("ONLY") != "" && w > 0 {
+				continue
+			}
 			db++
 			wg.Add(1)
 			go func(name string, db int) {
