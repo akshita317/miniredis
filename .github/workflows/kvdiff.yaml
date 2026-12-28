@@ -8,22 +8,22 @@ jobs:
       redis:
         image: redis:8.4
         ports: ["6379:6379"]
-      kvrocks:
-        image: apache/kvrocks:latest
-        ports: ["6666:6666"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version: 1.27.x
-      - name: Compare Kvrocks with Redis
+      - name: Compare Kvrocks nightly with Redis
         run: |
-          docker ps --format '{{.Image}} {{.Status}}'
-          printf 'INFO server\r\n' | timeout 3 nc 127.0.0.1 6666 | grep -a -E "version|kvrocks" | head -3 || true
+          docker pull -q apache/kvrocks:nightly
           go build -o /tmp/zzdiff ./zzdiff
-          ONLY=zset TRACE=ZDIFFSTORE timeout -s QUIT 150 /tmp/zzdiff 127.0.0.1:6379 127.0.0.1:6666 60s > /tmp/out.txt 2>&1 || echo "exit $?"
-          grep -a -B1 "^!!!" /tmp/out.txt | head; grep -a "^>>>" /tmp/out.txt | tail -3
-          grep -a "^!!!" /tmp/out.txt || echo "no connection lost"
-          docker ps -a --format '{{.Names}} {{.Image}} {{.Status}}'
-          for c in $(docker ps -aq --filter ancestor=apache/kvrocks:latest); do docker logs --tail 60 $c 2>&1; done
-          grep -a -v "^\s*$" /tmp/out.txt | head -c 400000
+          for g in generic hash list set stream string zset; do
+            docker rm -f kv >/dev/null 2>&1 || true
+            docker run -d --name kv -p 6666:6666 apache/kvrocks:nightly >/dev/null
+            sleep 3
+            echo "##### group $g"
+            ONLY=$g timeout -s QUIT 80 /tmp/zzdiff 127.0.0.1:6379 127.0.0.1:6666 70s > /tmp/out-$g.txt 2>&1 || echo "exit $?"
+            grep -a "^!!!" /tmp/out-$g.txt && { echo "--- kvrocks log"; docker logs --tail 40 kv 2>&1; } || true
+            docker inspect -f '{{.State.Status}} exit={{.State.ExitCode}}' kv
+            grep -a -v "^\s*$" /tmp/out-$g.txt | head -c 120000
+          done
